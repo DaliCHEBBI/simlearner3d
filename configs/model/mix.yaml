@@ -1,0 +1,25 @@
+_target_: simlearner3d.models.generic_mixed_model.ModelMix
+
+# Architecture defined in sub-configs
+ckpt_path: null #"models/PSMNet/models/trained_assets/finetune_PSMnet.tar"  # str, for resuming training and finetuning.
+neural_net_class_name: "RAFTStereo"   # can take "psmnet_basic"
+neural_net_hparams: ???
+
+## Optimization
+momentum: 0.9  # arbitrary
+monitor: "validation_loss"
+
+value_nan: -9999
+max_disparity: 512
+
+load_pretrained: true
+channel: 1
+
+train_nb_iterations: 22
+validation_nb_iterations: 32
+
+
+
+defaults:
+  - optimizer: Adam.yaml
+  - lr_scheduler: OneCycleLR.yaml

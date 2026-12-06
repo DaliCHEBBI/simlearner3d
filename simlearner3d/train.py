@@ -27,6 +27,7 @@ from pytorch_lightning.loggers import  Logger
 
 from simlearner3d.models.generic_model import Model
 from simlearner3d.models.generic_regression_model import ModelReg
+from simlearner3d.models.generic_mixed_model import ModelMix
 
 from simlearner3d.utils import utils
 from run import TASK_NAMES
@@ -156,7 +157,13 @@ def train(config: DictConfig) -> Trainer:
             log.info(f"Best lr with auto_lr_find is {new_lr}")
 
         log.info("Starting training and validating!")
-        trainer.fit(model=model, datamodule=datamodule, ckpt_path=config.model.ckpt_path)
+        # consider loading a pth model and restart training from scratch with new hyperparameters
+        if model.load_pretrained==True:
+            model.load_trained_assets(config.model.ckpt_path)
+            trainer.fit(model=model, datamodule=datamodule, ckpt_path=None)
+        else:
+            # training as usual either from scratch or from a checkpoint
+            trainer.fit(model=model, datamodule=datamodule, ckpt_path=config.model.ckpt_path)
         log.info(f"Best checkpoint:\n{trainer.checkpoint_callback.best_model_path}")
         log.info("End of training and validating!")
     if task_name in [TASK_NAMES.FIT.value, TASK_NAMES.TEST.value]:
@@ -181,11 +188,14 @@ def train(config: DictConfig) -> Trainer:
         # check if model similarity or regressiion( psmnet)
         assert os.path.exists(config.model.ckpt_path)
 
-        if isinstance(model,ModelReg) and model.load_pretrained==True:
+        if (isinstance(model,ModelReg) or isinstance(model, ModelMix) ) and model.load_pretrained==True:
             model.load_trained_assets(config.model.ckpt_path)
             model.regressor.freeze_bn()
         elif isinstance(model,ModelReg):
             model = ModelReg.load_from_checkpoint(config.model.ckpt_path, **kwargs_to_override)
+            model.regressor.freeze_bn()
+        elif isinstance(model,ModelMix):
+            model = ModelMix.load_from_checkpoint(config.model.ckpt_path, **kwargs_to_override)
             model.regressor.freeze_bn()
         else:
             if model.load_pretrained==True:

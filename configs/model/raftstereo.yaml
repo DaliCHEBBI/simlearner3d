@@ -1,0 +1,18 @@
+defaults:
+  - mix.yaml
+
+lr: 0.004  
+
+neural_net_class_name: "RAFTStereo"
+neural_net_hparams:
+  hidden_dims: [128, 128, 128]
+  nb_channels: 3
+  context_norm: "instance"
+  n_downsample: 2
+  n_gru_layers: 3
+  shared_backbone: true
+  mixed_precision: true
+  slow_fast_gru: true
+  corr_implementation: "reg"
+  corr_levels: 4
+  corr_radius: 4

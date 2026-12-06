@@ -15,8 +15,8 @@ from glob import glob
 import os.path as osp
 from typing import Dict, List, Literal, Union,Tuple
 import pandas as pd
-from core.utils import frame_utils
-from core.utils.augmentor import FlowAugmentor, SparseFlowAugmentor
+from .utils import frame_utils
+from .utils.augmentor import FlowAugmentor, SparseFlowAugmentor
 import tifffile as tf
 
 SPLIT_TYPE = Union[Literal["train"], Literal["val"], Literal["test"]]

@@ -4,6 +4,10 @@ min_epochs: 100
 max_epochs: 1300
 log_every_n_steps: 1
 
+#profiler: simple
+#limit_train_batches: 2
+#limit_val_batches: 4
+
 # set to gpu for gpu training (if devices > 1, set ddp_find_unused_parameters_false: true)
 accelerator: cpu
 devices: 1

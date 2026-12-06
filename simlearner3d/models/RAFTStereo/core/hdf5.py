@@ -12,7 +12,7 @@ from typing import Dict, List, Literal, Union,Tuple
 from pathlib import Path
 import pandas as pd
 import tifffile as tf
-from core.utils.augmentor import FlowAugmentor
+from .utils.augmentor import FlowAugmentor
 
 from typing import Callable, List
 

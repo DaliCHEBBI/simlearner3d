@@ -178,6 +178,10 @@ class HDF5StereoDataModule(LightningDataModule):
         num_workers: int = 1,
         prefetch_factor: int = 2,
         transforms: Optional[Dict[str, TRANSFORMS_LIST]] = None,
+        aug_params: Dict = None,
+        nodata_value: Number = -9999.0,
+        model_type: str = "RAFTStereo",
+        nb_channels: int = 3,
         **kwargs,
     ):
         super().__init__()
@@ -209,6 +213,11 @@ class HDF5StereoDataModule(LightningDataModule):
         #)
         self.augmentation_transform: TRANSFORMS_LIST = t.get("augmentations_list", [])
         self.normalization_transform: TRANSFORMS_LIST = t.get("normalizations_list", [])
+
+        self.aug_params = aug_params
+        self.nodata_value = nodata_value
+        self.model_type = model_type
+        self.nb_channels = nb_channels
 
     @property
     def train_transform(self) -> CustomCompose:
@@ -277,6 +286,10 @@ class HDF5StereoDataModule(LightningDataModule):
             subtile_overlap_train=self.subtile_overlap_train,
             train_transform=self.train_transform,
             eval_transform=self.eval_transform,
+            aug_params=self.aug_params,
+            nodata_value=self.nodata_value,
+            model_type=self.model_type,
+            nb_channels=self.nb_channels,
         )
         return self._dataset
 

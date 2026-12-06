@@ -20,6 +20,8 @@ import time
 import copy
 
 from simlearner3d.models.generic_regression_model import ModelReg
+from simlearner3d.models.generic_mixed_model import ModelMix
+
 
 sys.path.append(osp.dirname(osp.dirname(__file__)))
 

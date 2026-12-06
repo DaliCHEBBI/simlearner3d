@@ -222,6 +222,7 @@ class FlowAugmentor:
         else:
             y0 = np.random.randint(0, img1.shape[0] - self.crop_size[0])
             x0 = np.random.randint(0, img1.shape[1] - self.crop_size[1])
+
             
             img1 = img1[y0:y0+self.crop_size[0], x0:x0+self.crop_size[1]]
             img2 = img2[y0:y0+self.crop_size[0], x0:x0+self.crop_size[1]]
@@ -232,8 +233,8 @@ class FlowAugmentor:
 
 
     def __call__(self, img1, img2, flow, valid_mask):
-        img1, img2 = self.color_transform(img1, img2)
-        img1, img2 = self.eraser_transform(img1, img2)
+        #img1, img2 = self.color_transform(img1, img2)
+        #img1, img2 = self.eraser_transform(img1, img2)
         #img1,img2,flow,valid_mask = self.disparity_increase(img1, img2, flow, valid_mask)
         img1, img2, flow, valid_mask = self.spatial_transform(img1, img2, flow, valid_mask)
 

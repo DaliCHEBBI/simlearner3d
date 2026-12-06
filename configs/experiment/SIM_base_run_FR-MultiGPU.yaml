@@ -10,4 +10,5 @@ trainer:
   strategy: ddp_find_unused_parameters_false
   # Replace by cpu to simulate multi-cpus training.
   accelerator: gpu
+  gradient_clip_val: 1.0
   devices: 2

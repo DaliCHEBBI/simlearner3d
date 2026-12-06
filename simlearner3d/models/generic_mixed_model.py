@@ -1,5 +1,7 @@
 from numpy import disp
 import torch
+from argparse import Namespace
+from omegaconf import OmegaConf, DictConfig
 from pytorch_lightning import LightningModule
 from torch import nn
 
@@ -56,20 +58,29 @@ class ModelMix(LightningModule):
         self.model=kwargs.get("model")
         self.nanvalue=kwargs.get("value_nan")
         self.maxdisp=kwargs.get("max_disparity")
-        self.learning_rate=kwargs.get("learning_rate")
         self.load_pretrained=kwargs.get("load_pretrained")
         self.channel=kwargs.get("channel")
         self.nbsteps=0
         neural_net_class = get_neural_net_class(kwargs.get("neural_net_class_name"))
-        self.regressor = neural_net_class(**kwargs.get("neural_net_hparams"))
+        neural_net_hparams = kwargs.get("neural_net_hparams")
+        if isinstance(neural_net_hparams, DictConfig):
+            neural_net_hparams = OmegaConf.to_container(neural_net_hparams, resolve=True)
+        # RAFTStereo (and other zoo models) expect a single argparse-style `args` object.
+        self.regressor = neural_net_class(Namespace(**neural_net_hparams))
 
-        self.train_nb_iterrations=kwargs.get("train_nb_iterations")
-        self.validation_nb_iterrations=kwargs.get("validation_nb_iterations")
+        self.train_nb_iterations=kwargs.get("train_nb_iterations")
+        self.validation_nb_iterations=kwargs.get("validation_nb_iterations")
 
 
     def load_trained_assets(self, model_tar : str):
         #device="cuda"
-        state_dict = torch.load(model_tar,map_location="cpu")['state_dict'] # ,map_location=device
+        checkpoint = torch.load(model_tar, map_location="cpu")  # ,map_location=device
+        # Lightning checkpoints wrap weights under "state_dict"; official RAFT-Stereo
+        # checkpoints are saved as a raw state_dict.
+        if isinstance(checkpoint, dict) and "state_dict" in checkpoint:
+            state_dict = checkpoint["state_dict"]
+        else:
+            state_dict = checkpoint
         state_dict_new={k.replace("module.",""):v for k,v in zip(state_dict.keys(),state_dict.values())}
         self.regressor.load_state_dict(state_dict_new)
 
@@ -111,10 +122,10 @@ class ModelMix(LightningModule):
         return flow_loss, metrics
 
     def training_step(self,batch, batch_idx: int):
-        x0,x1,dispnoc0,valid,_=batch
+        x0,x1,dispnoc0,valid=batch
 
         flow_preds = self.regressor(x0, x1,
-                            iters=self.train_nb_iterrations if self.training else self.validation_nb_iterrations, 
+                            iters=self.train_nb_iterations if self.training else self.validation_nb_iterations, 
                             test_mode=not self.training)
 
         training_loss, metrics = self.sequence_loss(flow_preds, dispnoc0, valid)
@@ -134,16 +145,15 @@ class ModelMix(LightningModule):
         return training_loss
 
     def validation_step(self,batch, batch_idx: int):
-        x0,x1,dispnoc0,valid,_=batch
-
+        x0,x1,dispnoc0,valid=batch
 
         flow_preds = self.regressor(x0, x1,
-                            iters=self.train_nb_iterrations if self.training else self.validation_nb_iterrations, 
-                            test_mode=not self.training)
-
+                            iters=self.validation_nb_iterations,
+                            test_mode=False)
+                            
         validation_loss, metrics = self.sequence_loss(flow_preds, dispnoc0, valid)
 
-        self.log("validation_loss",
+        self.log("val_loss",
                  validation_loss, 
                  prog_bar=True,
                  logger=True, 
@@ -158,11 +168,11 @@ class ModelMix(LightningModule):
         return validation_loss
     
     def test_step(self,batch, batch_idx: int):
-        x0,x1,dispnoc0,valid,_=batch
+        x0,x1,dispnoc0,valid=batch
 
         flow_preds = self.regressor(x0, x1,
-                            iters=self.train_nb_iterrations if self.training else self.validation_nb_iterrations, 
-                            test_mode=not self.training)
+                            iters=self.validation_nb_iterations,
+                            test_mode=False)
 
         test_loss, metrics = self.sequence_loss(flow_preds, dispnoc0, valid)
 
@@ -184,7 +194,7 @@ class ModelMix(LightningModule):
     def forward(self,imgL,imgR):
         #with torch.no_grad():
         disp = self.regressor(imgL,imgR,
-                            iters=self.train_nb_iterrations if self.training else self.validation_nb_iterrations, 
+                            iters=self.train_nb_iterations if self.training else self.validation_nb_iterations, 
                             test_mode=not self.training)
         return disp
     

@@ -171,6 +171,7 @@ class HDF5Dataset(Dataset):
         aug_params: Dict = None,
         nodata_value: Number = -9999.0,
         model_type: str = "RAFTStereo",
+        nb_channels: int = 3,
     ):
         """Initialization, taking care of HDF5 dataset preparation if needed, and indexation of its content.
 
@@ -206,6 +207,7 @@ class HDF5Dataset(Dataset):
         self.augmentor = FlowAugmentor(**aug_params) if aug_params else None
         self.nodata_value = nodata_value
         self.model_type = model_type
+        self.nb_channels = nb_channels
 
 
         # Instantiates these to null;
@@ -250,14 +252,13 @@ class HDF5Dataset(Dataset):
             if disp.ndim == 3:
                 disp = disp.squeeze(0)
 
-
             # grayscale images
             if len(img1.shape) == 2:
-                img1 = np.tile(img1[...,None], (1, 1, 3))
-                img2 = np.tile(img2[...,None], (1, 1, 3))
+                img1 = np.tile(img1[...,None], (1, 1, self.nb_channels))
+                img2 = np.tile(img2[...,None], (1, 1, self.nb_channels))
             else:
-                img1 = img1[..., :3]
-                img2 = img2[..., :3]
+                img1 = img1[..., :self.nb_channels]
+                img2 = img2[..., :self.nb_channels]
 
             if isinstance(disp, tuple):
                 disp, valid = disp
@@ -279,6 +280,7 @@ class HDF5Dataset(Dataset):
 
             flow = flow[:1]
             return img1, img2, flow, valid.float()
+            
         else:
             data = Data(
                 _left=torch.from_numpy(data._left),
